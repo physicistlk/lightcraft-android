@@ -6,10 +6,10 @@ engine and egui interface, packaged as a NativeActivity APK for sideloading on a
 | | |
 |---|---|
 | Upstream project | [`storytold/lightcraft`](https://github.com/storytold/lightcraft) — Apache-2.0 OR MIT |
-| Pinned commit | `361e3bc0c` (upstream version `0.21.1`) |
+| Pinned commit | `84fad67b66816941bd8b35adf86f60ec5155413c` (upstream version `0.22.0`) |
 | Android package | `ai.storyteller.lightcraft` |
-| Published APK | `lightcraft-0.21.1-arm64-v8a-20261118.apk` — 27.1 MiB, arm64-v8a, signed |
-| APK sha256 | `c1e5b61e97a9e5063eef65e97208b1a70c5573958c4244df95ba97634f9e3fb4` |
+| Published APK | `lightcraft-0.22.0-arm64-v8a-20261202.apk` — 31.7 MiB, arm64-v8a, signed |
+| APK sha256 | `83f7892801406c67145593ee74dadb5c1fb33233e47cf441ce1e5d418e61afaa` |
 | Upstream files changed | 9 |
 | New port crate | `apps/lightcraft-android/` — about 1 400 lines of Rust plus resources |
 
@@ -60,7 +60,7 @@ and the C compiler the native dependencies need, and the x86_64 linker for an em
 ## Install
 
 ```bash
-adb install -r lightcraft-0.21.1-arm64-v8a-20261118.apk
+adb install -r lightcraft-0.22.0-arm64-v8a-20261202.apk
 ```
 
 or copy the APK to the device and open it (installing from unknown sources must be allowed).

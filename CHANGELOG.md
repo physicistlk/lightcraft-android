@@ -1,5 +1,21 @@
 # Changelog
 
+## 2026-12-02 — Upstream 0.22.0
+
+| | |
+|---|---|
+| APK | `lightcraft-0.22.0-arm64-v8a-20261202.apk` — sha256 `83f7892801406c67145593ee74dadb5c1fb33233e47cf441ce1e5d418e61afaa` (built 2026-12-02, locally signed) |
+| Upstream pin | `84fad67b66816941bd8b35adf86f60ec5155413c` — tag `v0.22.0` |
+| Package | `ai.storyteller.lightcraft` — versionName `0.22.0`, versionCode `16782848`, minSdk 26, targetSdk 35 |
+| ABI | `arm64-v8a` only |
+| ELF page alignment | `0x4000` (16 KB) — Android 16 compatible |
+
+### Changed
+- Re-ported to upstream `0.22.0` (major bump). Port patch re-applied against the new tag and
+  regenerated; the port keeps file pickers, share intents, clipboard, text input/IME and mouse
+  buttons, plus the vendor/winit physical-mouse fix (an external mouse's right button is a real
+  secondary click).
+
 ## 2026-11-18
 
 - Rebuilt the signed APK with the shared `vendor/winit` fix: **a physical mouse's right button is a
