@@ -1,5 +1,43 @@
 # LightCraft on Android — port notes
 
+## 2026-12-27 — upstream v0.24.0 (`3fce8cc399e982319f362c7d819221fd1b379562`)
+
+Re-port plus release build (`cargo apk build --release -p lightcraft-android`). The picker seam is
+unchanged (`Services::picker`, `pick::ask` / `pick::poll`, plus `pick::ask_inline` /
+`pick::take_inline`), but the host shell API gained two required calls, both now in
+`apps/lightcraft-android/src/lib.rs` to match `apps/lightcraft/src/main.rs`:
+
+- `LightcraftApp::try_install_framework(&cc.egui_ctx)?` in the `eframe::run_native` creation
+  closure (v0.24.0 installs the craft UI runtime, completion plugin and framework presentation
+  values; it reads `app.native_menu`, so that flag is set before the call). Without it,
+  `drain_ui_completions` is a no-op and the framework's shell/controls are unsized.
+- `self.inner.drain_ui_completions(ctx)` in `eframe::App::raw_input_hook`, before the app's own
+  hook. `LightcraftApp::logic` also drains, so no completion is applied twice.
+
+One further source change came out at build time: `app.notices` is now `Vec<Notice>`, so the shell
+wraps the preferences warning the way `apps/lightcraft/src/main.rs` does —
+`prefs_warning.map(|text| Notice::new(notices::SETTINGS_FILE_PROBLEM, text))` — instead of extending
+`app.notices` with the bare `Option<String>`.
+
+Built and verified: `cargo apk build --release -p lightcraft-android` exited 0 (signed
+`arm64-v8a` APK, 53.1 MiB, sha256 `08aa17935602bee6bd14c03ad6d6a250e990ab389a880779be40ef09d30f45b5`,
+versionName `0.24.0`, versionCode `16783360`, v2/v3 signatures, 16 KB aligned); the regenerated
+10-file patch applies cleanly to a pristine `git archive 3fce8cc3…` tree and every patched file
+matches the build tree.
+
+Upstream file moves in the patch: the Export dialog's folder "Choose…" moved from
+`crates/ui-egui/src/dialogs.rs` to `crates/ui-egui/src/dialogs/export/core.rs` (now using the SDK
+`button`/`text` helpers); Settings General's library section moved to `library_launch_section`;
+the curve preset buttons now go through `preset_item`. `panels/library_problem.rs` gained a second
+`can_pick` site in `show_chooser` (recent-library chooser), widened too. `menus.rs` already has
+`file.importLightroom` accepting `picker.is_some()` upstream.
+
+`vendor/winit` was rebased onto upstream's v0.24.0 pin `60d49bec0ab21a0f085dd0f89587771d42fdeda4`
+plus the existing Android mouse/scroll patch. Its `src/platform_impl/android/mod.rs` is
+byte-identical to `a517b384`, so the patch ported over unchanged; the new `Cargo.toml` drops
+`wayland-protocols-plasma` from the `wayland` feature, which keeps the patched `Cargo.lock` free of
+an extra package entry.
+
 LightCraft 0.6.0 (eframe/egui 0.36, edition 2024) built as a signed arm64-v8a APK, using the recipe
 the seven sibling ports of this suite established (DeckCraft, VectorCraft, WordCraft, GridCraft,
 PdfCraft, PhotoCraft, SoundCraft).

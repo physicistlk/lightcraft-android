@@ -383,15 +383,24 @@ pub fn android_main(app: winit::platform::android::activity::AndroidApp) {
             // Control requests would be answered on the UI thread; there is no control server here.
             session.apple_photos_background = true;
             let mut app = LightcraftApp::new(session, android_services(cc.egui_ctx.clone(), picker.clone()));
+            // Nothing draws traffic lights or a native menu bar on Android, so the app keeps its own
+            // title bar and in-window menus (as on Windows and Linux). Set before installing the
+            // framework runtime, which reads `native_menu` on its first call.
+            app.integrated_titlebar = false;
+            app.native_menu = false;
+            // v0.24.0 requires the framework runtime before the first pass (the desktop shell calls
+            // `try_install_framework` in its creation closure, see apps/lightcraft/src/main.rs).
+            app.try_install_framework(&cc.egui_ctx)?;
             if let Some(ui) = prefs {
                 app.ui = ui;
             }
             lightcraft_ui_egui::i18n::set_language(app.ui.language);
-            // Nothing draws traffic lights or a native menu bar on Android, so the app keeps its own
-            // title bar and in-window menus (as on Windows and Linux).
-            app.integrated_titlebar = false;
-            app.native_menu = false;
-            app.notices.extend(prefs_warning);
+            app.notices.extend(prefs_warning.map(|text| {
+                lightcraft_ui_egui::panels::notices::Notice::new(
+                    lightcraft_ui_egui::panels::notices::SETTINGS_FILE_PROBLEM,
+                    text,
+                )
+            }));
             if let Some(p) = problem {
                 app.library_problem = Some(p);
             }
@@ -493,6 +502,8 @@ impl eframe::App for Shell {
         // Before the app, so the frame it sees already has the modifiers a desktop backend would have
         // reported (see `modifiers`).
         self.modifiers.apply(raw);
+        // v0.24.0's desktop shell drains completed UI bodies before the app's input hook.
+        self.inner.drain_ui_completions(ctx);
         self.inner.raw_input_hook(ctx, raw);
     }
 

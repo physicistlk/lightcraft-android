@@ -1,5 +1,28 @@
 # Changelog
 
+## 2026-12-27 — Upstream 0.24.0
+
+| | |
+|---|---|
+| APK | `lightcraft-0.24.0-arm64-v8a-20261227.apk` — 53.1 MiB — sha256 `08aa17935602bee6bd14c03ad6d6a250e990ab389a880779be40ef09d30f45b5` (built 2026-12-29, locally signed) |
+| Upstream pin | `3fce8cc399e982319f362c7d819221fd1b379562` — tag `v0.24.0` |
+| Package | `ai.storyteller.lightcraft` — versionName `0.24.0`, versionCode `16783360`, minSdk 26, targetSdk 35 |
+| ABI | `arm64-v8a` only |
+| ELF page alignment | `0x4000` (16 KB) — Android 16 compatible |
+| APK sha256 | `08aa17935602bee6bd14c03ad6d6a250e990ab389a880779be40ef09d30f45b5` |
+
+### Changed
+- Re-ported to upstream `0.24.0` (source-only). Regenerated the patch from a pristine `git archive
+  3fce8cc3…` tree plus `apps/` and `vendor/`; `git apply --check` passes.
+- `apps/lightcraft-android/src/lib.rs` now calls `LightcraftApp::try_install_framework` before the
+  first frame and `drain_ui_completions` before `raw_input_hook`, matching the v0.24.0 desktop shell.
+- `vendor/winit` rebased onto upstream's v0.24.0 pin `60d49bec` (its Android backend is byte-identical
+  to `a517b384`) plus the shared Android physical-mouse/scroll patch; `Cargo.toml` and `Cargo.lock`
+  match the pinned lock with `winit = { path = "vendor/winit" }`.
+- Port patch rebased onto upstream's moved files (the Export dialog's folder row moved from
+  `dialogs.rs` to `dialogs/export/core.rs`; the Settings General library controls moved inside
+  `general.rs`; the curve preset buttons now use `preset_item`), preserving the Android picker intents.
+
 ## 2026-12-02 — Upstream 0.22.0
 
 | | |

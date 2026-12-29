@@ -1,14 +1,14 @@
 diff --git a/Cargo.lock b/Cargo.lock
-index 3f0e69255..ce4b6bb06 100644
+index 8573f550a..3f820a229 100644
 --- a/Cargo.lock
 +++ b/Cargo.lock
-@@ -4040,6 +4040,21 @@ dependencies = [
+@@ -5735,6 +5735,21 @@ dependencies = [
   "zbus",
  ]
  
 +[[package]]
 +name = "lightcraft-android"
-+version = "0.22.0"
++version = "0.24.0"
 +dependencies = [
 + "eframe",
 + "egui",
@@ -23,51 +23,50 @@ index 3f0e69255..ce4b6bb06 100644
 +
  [[package]]
  name = "lightcraft-catalog"
- version = "0.22.0"
-@@ -8244,7 +8259,6 @@ checksum = "589f6da84c646204747d1270a2a5661ea66ed1cced2631d546fdfb155959f9ec"
+ version = "0.24.0"
+@@ -10683,7 +10698,6 @@ checksum = "589f6da84c646204747d1270a2a5661ea66ed1cced2631d546fdfb155959f9ec"
  [[package]]
  name = "winit"
  version = "0.30.13"
--source = "git+https://github.com/storytold/winit.git?rev=a517b3846ee8457d84ee4975110bfda6797c44dc#a517b3846ee8457d84ee4975110bfda6797c44dc"
+-source = "git+https://github.com/storytold/winit.git?rev=60d49bec0ab21a0f085dd0f89587771d42fdeda4#60d49bec0ab21a0f085dd0f89587771d42fdeda4"
  dependencies = [
   "ahash",
   "android-activity",
 diff --git a/Cargo.toml b/Cargo.toml
-index 42d14a0a1..c7d678820 100644
+index 3634c0501..f39318b41 100644
 --- a/Cargo.toml
 +++ b/Cargo.toml
-@@ -224,4 +224,4 @@ egui_system_font_provider = { git = "https://github.com/storytold/egui.git", rev
- eframe = { git = "https://github.com/storytold/egui.git", rev = "6d518fc799681571963842f95b55a6b68431b15a" }
- egui_demo_lib = { git = "https://github.com/storytold/egui.git", rev = "6d518fc799681571963842f95b55a6b68431b15a" }
- egui_inspection = { git = "https://github.com/storytold/egui.git", rev = "6d518fc799681571963842f95b55a6b68431b15a" }
--winit = { git = "https://github.com/storytold/winit.git", rev = "a517b3846ee8457d84ee4975110bfda6797c44dc" }
+@@ -319,4 +319,4 @@ egui_system_font_provider = { git = "https://github.com/storytold/egui.git", rev
+ eframe = { git = "https://github.com/storytold/egui.git", rev = "f911a070a7083bfb9b470d4aa9fd3497fc48a0ca" }
+ egui_demo_lib = { git = "https://github.com/storytold/egui.git", rev = "f911a070a7083bfb9b470d4aa9fd3497fc48a0ca" }
+ egui_inspection = { git = "https://github.com/storytold/egui.git", rev = "f911a070a7083bfb9b470d4aa9fd3497fc48a0ca" }
+-winit = { git = "https://github.com/storytold/winit.git", rev = "60d49bec0ab21a0f085dd0f89587771d42fdeda4" }
 +winit = { path = "vendor/winit" }
-diff --git a/crates/ui-egui/src/dialogs.rs b/crates/ui-egui/src/dialogs.rs
-index 20f2c3587..99c67b716 100644
---- a/crates/ui-egui/src/dialogs.rs
-+++ b/crates/ui-egui/src/dialogs.rs
-@@ -1788,12 +1788,26 @@ fn export_destination_rows(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Token
+diff --git a/crates/ui-egui/src/dialogs/export/core.rs b/crates/ui-egui/src/dialogs/export/core.rs
+index 36e4a77b2..eac78f4af 100644
+--- a/crates/ui-egui/src/dialogs/export/core.rs
++++ b/crates/ui-egui/src/dialogs/export/core.rs
+@@ -701,12 +701,23 @@ fn export_destination_rows(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Token
      if opts.destination_mode == D::SpecificFolder {
          field(ui, "Folder", |ui| {
              trailing_button_row(ui, |ui| {
 -                if app.services.pick_folder.is_some()
+-                    && button(ui, "exportChooseFolder", "Choose…", true)
+-                    && let Some(pick) = app.services.pick_folder.as_mut()
+-                    && let Some(d) = pick()
+-                {
+-                    *dir = d;
 +                // The picker's answer arrives between frames, and a dialog is re-drawn rather than run again, so it is read here (see `pick::ask_inline`).
 +                if let Some(p) = crate::pick::take_inline("exportFolder").and_then(|v| v.into_iter().next()) {
 +                    *dir = p;
 +                }
 +                if app.services.pick_folder.is_some() {
-+                    if crate::widgets::text_button(ui, "exportChooseFolder", crate::i18n::tr("Choose…"), false).clicked()
-+                        && let Some(pick) = app.services.pick_folder.as_mut()
-+                        && let Some(d) = pick()
++                    if button(ui, "exportChooseFolder", "Choose…", true)
++                        && let Some(d) = app.services.pick_folder.as_mut().and_then(|pick| pick())
 +                    {
 +                        *dir = d;
 +                    }
-+                } else if app.services.picker.is_some()
-                     && crate::widgets::text_button(ui, "exportChooseFolder", crate::i18n::tr("Choose…"), false).clicked()
--                    && let Some(pick) = app.services.pick_folder.as_mut()
--                    && let Some(d) = pick()
-                 {
--                    *dir = d;
++                } else if app.services.picker.is_some() && button(ui, "exportChooseFolder", "Choose…", true) {
 +                    // Android has no `rfd`: the in-app picker shows it and answers next frame.
 +                    crate::pick::ask_inline(
 +                        &mut app.services,
@@ -75,42 +74,42 @@ index 20f2c3587..99c67b716 100644
 +                        crate::pick::PickRequest::folder(crate::i18n::tr("Export Folder")),
 +                    );
                  }
-                 crate::widgets::named(ui.add(egui::TextEdit::singleline(dir).desired_width(ui.available_width())), crate::i18n::tr("Folder"));
+                 text(ui, "field:exportFolder", "Folder", dir, "");
              });
 diff --git a/crates/ui-egui/src/dialogs/import/body.rs b/crates/ui-egui/src/dialogs/import/body.rs
-index 2dc4adc3c..f546215ff 100644
+index b0da6b882..510ed2e6a 100644
 --- a/crates/ui-egui/src/dialogs/import/body.rs
 +++ b/crates/ui-egui/src/dialogs/import/body.rs
-@@ -243,11 +243,21 @@ pub fn body(app: &mut LightcraftApp, ui: &mut egui::Ui, d: &mut ImportDialog) {
-             ui.spacing_mut().item_spacing.x = 4.0;
+@@ -362,12 +362,20 @@ fn body_inner(app: &mut LightcraftApp, ui: &mut egui::Ui, d: &mut ImportDialog)
+             ui.spacing_mut().item_spacing.x = gap.inline;
              let shown = if d.destination.trim().is_empty() { crate::i18n::tr("Library Originals").to_string() } else { d.destination.clone() };
              ui.label(egui::RichText::new(shown).color(Tokens::get(ui.ctx()).text_label));
 -            if app.services.pick_folder.is_some()
+-                && button(ui, "importDest", crate::i18n::tr("Choose…"), false).clicked()
+-                && let Some(f) = app.services.pick_folder.as_mut().and_then(|f| f())
+-            {
 +            // The background picker's answer arrives between frames (see `pick::ask_inline`); where
 +            // the host has its own folder dialog, the click below asks it in line as before.
 +            if let Some(f) = crate::pick::take_inline("importDest").and_then(|v| v.into_iter().next()) {
-+                d.destination = f;
-+            }
+                 d.destination = f;
+             }
 +            if app.services.pick_folder.is_some() {
-+                if crate::widgets::text_button(ui, "importDest", crate::i18n::tr("Choose…"), false).clicked()
++                if button(ui, "importDest", crate::i18n::tr("Choose…"), false).clicked()
 +                    && let Some(f) = app.services.pick_folder.as_mut().and_then(|f| f())
 +                {
 +                    d.destination = f;
 +                }
-+            } else if app.services.picker.is_some()
-                 && crate::widgets::text_button(ui, "importDest", crate::i18n::tr("Choose…"), false).clicked()
--                && let Some(f) = app.services.pick_folder.as_mut().and_then(|f| f())
-             {
--                d.destination = f;
++            } else if app.services.picker.is_some() && button(ui, "importDest", crate::i18n::tr("Choose…"), false).clicked() {
 +                crate::pick::ask_inline(&mut app.services, "importDest", crate::pick::PickRequest::folder(crate::i18n::tr("Copy or Move to Folder")));
-             }
-             if !d.destination.is_empty() && crate::widgets::text_button(ui, "importDestReset", crate::i18n::tr("Library"), false).clicked() {
++            }
+             if !d.destination.is_empty() && button(ui, "importDestReset", crate::i18n::tr("Library"), false).clicked() {
                  d.destination.clear();
+             }
 diff --git a/crates/ui-egui/src/dialogs/settings/general.rs b/crates/ui-egui/src/dialogs/settings/general.rs
-index 5bb7c5705..532d65fac 100644
+index bafbdf941..9d89add49 100644
 --- a/crates/ui-egui/src/dialogs/settings/general.rs
 +++ b/crates/ui-egui/src/dialogs/settings/general.rs
-@@ -21,7 +21,9 @@ pub(super) fn general_tab(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens
+@@ -184,7 +184,9 @@ fn library_launch_section(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens
          path_label(ui, "settingsLocation", &location, egui::TextStyle::Body.resolve(ui.style()), t.text, 0.0);
      });
      row(ui, t, "", |ui| {
@@ -118,23 +117,23 @@ index 5bb7c5705..532d65fac 100644
 +        // A host without the synchronous slot still has the background picker, and
 +        // `app.openLibrary`/`app.newLibrary` go through `pick::ask`, which reaches it.
 +        let can = app.services.pick_folder.is_some() || app.services.picker.is_some();
-         let r = ui.add_enabled(can, egui::Button::new(crate::i18n::tr("Open Library…")));
-         register(ui, "button:settingsOpenLibrary", r.rect);
-         if r.clicked() {
-@@ -37,7 +39,7 @@ pub(super) fn general_tab(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens
+         if library_launch_button(ui, "button:settingsOpenLibrary", "Open Library…", can) {
+             let _ = app.run("app.openLibrary", json!({}));
+         }
+@@ -196,7 +198,7 @@ fn library_launch_section(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens
          }
      });
-     // where libraries are folders to choose from (not in the browser, which keeps one)
+     // Preserve the host's existing capability rule, including the whole native Settings route.
 -    if app.services.pick_folder.is_some() {
 +    if app.services.pick_folder.is_some() || app.services.picker.is_some() {
          use crate::state::LaunchLibrary;
          row(ui, t, crate::i18n::tr("At launch"), |ui| {
-             choices(
+             let mut at_launch = app.ui.settings.at_launch;
 diff --git a/crates/ui-egui/src/dialogs/settings/libraries.rs b/crates/ui-egui/src/dialogs/settings/libraries.rs
-index 85af712ae..c67be8e8c 100644
+index a55c47391..c5aa4e2c5 100644
 --- a/crates/ui-egui/src/dialogs/settings/libraries.rs
 +++ b/crates/ui-egui/src/dialogs/settings/libraries.rs
-@@ -146,7 +146,7 @@ pub fn new_library(app: &mut LightcraftApp, p: &Value) -> Result<Value, String>
+@@ -210,7 +210,7 @@ pub fn new_library(app: &mut LightcraftApp, p: &Value) -> Result<Value, String>
          Some(_) => return Err("app.newLibrary: name must be a string".into()),
      };
      // from the menu: ask for the name first (default prefilled), then for the location
@@ -144,10 +143,10 @@ index 85af712ae..c67be8e8c 100644
              app,
              "New Library",
 diff --git a/crates/ui-egui/src/menus.rs b/crates/ui-egui/src/menus.rs
-index a8d737cea..a7f834c38 100644
+index f6dfaed96..94791c5c0 100644
 --- a/crates/ui-egui/src/menus.rs
 +++ b/crates/ui-egui/src/menus.rs
-@@ -42,7 +42,7 @@ pub fn ui_enabled(app: &LightcraftApp, id: &str) -> bool {
+@@ -50,7 +50,7 @@ pub fn ui_enabled(app: &LightcraftApp, id: &str) -> bool {
          "app.export" | "dialog.export" | "dialog.createPreset" | "dialog.rename" | "dialog.captureTime" | "dialog.copySettings" => {
              app.session.active().is_some()
          }
@@ -155,8 +154,8 @@ index a8d737cea..a7f834c38 100644
 +        "photo.tagFromTracklog" => app.session.active().is_some() && (app.services.pick_tracklog.is_some() || app.services.picker.is_some()),
          "photo.editInPhotoCraft" | "photo.editInExternal" => app.session.active().is_some() && app.services.open_with.is_some(),
          "app.exportPrevious" => app.session.active().is_some() && app.session.last_export.is_some(),
-         "dialog.pasteSettings" => app.session.active().is_some() && app.session.clipboard.is_some(),
-@@ -71,8 +71,8 @@ pub fn ui_enabled(app: &LightcraftApp, id: &str) -> bool {
+         "app.copyPhoto" => crate::export_task::can_copy_photo(app),
+@@ -81,8 +81,8 @@ pub fn ui_enabled(app: &LightcraftApp, id: &str) -> bool {
          "file.exportCurvePresets" => !app.session.curve_presets.is_empty(),
          "view.compare" => app.session.catalog.len() > 1,
          "view.fullScreenPreview" | "view.infoOverlay" | "view.navigator" => app.session.active().is_some() || app.ui.fullscreen,
@@ -164,54 +163,65 @@ index a8d737cea..a7f834c38 100644
 -        "file.addFolder" => app.services.pick_folder.is_some() && !crate::lightroom_import::is_running(app),
 +        "app.openLibrary" | "app.newLibrary" => (app.services.pick_folder.is_some() || app.services.picker.is_some()) && crate::panels::settings::can_switch_library(app).is_ok(),
 +        "file.addFolder" => (app.services.pick_folder.is_some() || app.services.picker.is_some()) && !crate::lightroom_import::is_running(app),
-         "file.backupLibrary" => app.services.backup_library.is_some(),
-         "app.openLogFolder" => app.services.reveal.is_some() && app.services.log_file.is_some(),
-         "file.restoreLibrary" => app.services.restore_library.is_some(),
+         // a host with no catalog dialog has it off, as its empty library leaves the button out; the
+         // browser build can't read a catalog at all, whatever picker its host offers (#3655)
+         "file.importLightroom" => !cfg!(target_arch = "wasm32") && (app.services.pick_lightroom_catalog.is_some() || app.services.picker.is_some()),
 diff --git a/crates/ui-egui/src/panels/edit/curve.rs b/crates/ui-egui/src/panels/edit/curve.rs
-index 0eec3a5e4..b76f3a7ac 100644
+index 6fec7df1b..341a838da 100644
 --- a/crates/ui-egui/src/panels/edit/curve.rs
 +++ b/crates/ui-egui/src/panels/edit/curve.rs
-@@ -435,11 +435,12 @@ fn curve_footer(app: &mut LightcraftApp, ui: &mut egui::Ui, d: &DevelopSettings)
-                     crate::panels::dialogs::prompt(app, "Save Point Curve Preset", "Preset name", "", "curve.savePreset", json!({}), "name");
-                     ui.close();
-                 }
--                if ui.add_enabled(app.services.pick_curve_preset_files.is_some(), egui::Button::new(crate::i18n::tr("Import Presets…"))).clicked() {
-+                // the command goes through `pick::ask`, which reaches the background picker too
-+                if ui.add_enabled(app.services.pick_curve_preset_files.is_some() || app.services.picker.is_some(), egui::Button::new(crate::i18n::tr("Import Presets…"))).clicked() {
-                     let _ = app.run("file.importCurvePresets", json!({}));
-                     ui.close();
-                 }
--                let can_export = app.services.save_curve_preset_file.is_some() && !app.session.curve_presets.is_empty();
-+                let can_export = (app.services.save_curve_preset_file.is_some() || app.services.picker.is_some()) && !app.session.curve_presets.is_empty();
-                 if ui.add_enabled(can_export, egui::Button::new(crate::i18n::tr("Export Presets…"))).clicked() {
-                     let _ = app.run("file.exportCurvePresets", json!({}));
-                     ui.close();
+@@ -529,19 +529,20 @@ fn curve_footer(app: &mut LightcraftApp, ui: &mut egui::Ui, d: &DevelopSettings)
+                         if preset_item(ui, "curvePresetMenu:save", crate::i18n::tr("Save Point Curve…"), None, active, shaped).1 {
+                             crate::panels::dialogs::prompt(app, "Save Point Curve Preset", "Preset name", "", "curve.savePreset", json!({}), "name");
+                         }
++                        // the command goes through `pick::ask`, which reaches the background picker too
+                         if preset_item(
+                             ui,
+                             "curvePresetMenu:import",
+                             crate::i18n::tr("Import Presets…"),
+                             None,
+                             active,
+-                            app.services.pick_curve_preset_files.is_some(),
++                            app.services.pick_curve_preset_files.is_some() || app.services.picker.is_some(),
+                         )
+                         .1
+                         {
+                             let _ = app.run("file.importCurvePresets", json!({}));
+                         }
+-                        let can_export = app.services.save_curve_preset_file.is_some() && !app.session.curve_presets.is_empty();
++                        let can_export = (app.services.save_curve_preset_file.is_some() || app.services.picker.is_some()) && !app.session.curve_presets.is_empty();
+                         if preset_item(ui, "curvePresetMenu:export", crate::i18n::tr("Export Presets…"), None, active, can_export).1 {
+                             let _ = app.run("file.exportCurvePresets", json!({}));
+                         }
 diff --git a/crates/ui-egui/src/panels/library_problem.rs b/crates/ui-egui/src/panels/library_problem.rs
-index 0ed90f8eb..31bc41968 100644
+index 71c4a5596..d190b7849 100644
 --- a/crates/ui-egui/src/panels/library_problem.rs
 +++ b/crates/ui-egui/src/panels/library_problem.rs
-@@ -1122,7 +1122,15 @@ pub fn show(app: &mut LightcraftApp, ctx: &egui::Context, blocked: bool) {
-                     }
-                 };
-                 button(ui, "libraryRetry", "Try Again", problem.can_retry && !problem.path.is_empty(), Choice::Retry);
--                button(ui, "libraryChoose", "Choose Another Library…", app.services.pick_folder.is_some(), Choice::Choose);
-+                // Choosing runs `app.openLibrary`, which asks through `pick::ask`: the background
-+                // picker answers for a host that has no synchronous folder slot.
-+                button(
-+                    ui,
-+                    "libraryChoose",
-+                    "Choose Another Library…",
-+                    app.services.pick_folder.is_some() || app.services.picker.is_some(),
-+                    Choice::Choose,
-+                );
-                 button(ui, "libraryTemporary", "Continue Without Saving", true, Choice::Temporary);
-                 button(ui, "libraryQuit", "Quit", true, Choice::Quit);
-             });
+@@ -1190,7 +1190,9 @@ pub fn show(app: &mut LightcraftApp, ctx: &egui::Context, blocked: bool) {
+     } else {
+         format!("{} {}. {} {EXPLANATION}", crate::i18n::tr("LightCraft couldn't open the library at"), problem.path, problem.error)
+     };
+-    let can_pick = app.services.pick_folder.is_some();
++    // Choosing runs `app.openLibrary`, which asks through `pick::ask`: the background
++    // picker answers for a host that has no synchronous folder slot.
++    let can_pick = app.services.pick_folder.is_some() || app.services.picker.is_some();
+     let shown = blocking_window(
+         ctx,
+         ERROR_WINDOW_ID,
+@@ -1287,7 +1289,7 @@ fn show_chooser(app: &mut LightcraftApp, ctx: &egui::Context, problem: &LibraryP
+     let t = Tokens::get(ctx);
+     let mut choice = None;
+     let mut clicked_row = None;
+-    let can_pick = app.services.pick_folder.is_some();
++    let can_pick = app.services.pick_folder.is_some() || app.services.picker.is_some();
+     let open_now = app.session.library.as_ref().filter(|l| l.on_disk).map(|l| l.dir.clone());
+     let selected = chooser.selected.and_then(|i| chooser.libraries.get(i));
+     let mut remove = false;
 diff --git a/crates/ui-egui/src/pick.rs b/crates/ui-egui/src/pick.rs
-index c7e8e742d..fb25eb879 100644
+index 01103e159..815c49335 100644
 --- a/crates/ui-egui/src/pick.rs
 +++ b/crates/ui-egui/src/pick.rs
-@@ -129,9 +129,64 @@ pub fn with_answer(params: &Value, key: &str, kind: PickKind, paths: &[String])
+@@ -168,9 +168,64 @@ pub fn with_answer(params: &Value, key: &str, kind: PickKind, paths: &[String])
      Value::Object(p)
  }
  
